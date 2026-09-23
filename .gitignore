@@ -1,0 +1,27 @@
+# Python environments
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Generated audio and captions
+output/
+cache/
+uploads/
+*.mp3
+*.srt
+*.wav
+*.m4a
+
+# Chunk caches from the original CLI script
+.episode*_chunks/
+.try_*_chunks/
+*_chunks/
+
+# OS noise
+.DS_Store
+__MACOSX/
+Thumbs.db
+desktop.ini

@@ -1,0 +1,677 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voiceover Studio</title>
+<style>
+  :root{
+    --bg:#0e1013; --panel:#161a20; --panel2:#1d222a; --line:#272d37;
+    --text:#e7eaf0; --dim:#98a1b0; --accent:#6ea8fe; --accent2:#4f8ce0;
+    --ok:#5ed6a4; --warn:#f0b755; --bad:#f2837f;
+    --radius:12px;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--text);
+    font:15px/1.5 "Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+  }
+  .wrap{max-width:1080px; margin:0 auto; padding:28px 20px 80px}
+  header{display:flex; align-items:baseline; gap:14px; margin-bottom:6px}
+  h1{font-size:23px; margin:0; letter-spacing:-.2px}
+  header .sub{color:var(--dim); font-size:13px}
+  .card{
+    background:var(--panel); border:1px solid var(--line);
+    border-radius:var(--radius); padding:18px; margin-top:16px;
+  }
+  .card h2{
+    font-size:13px; text-transform:uppercase; letter-spacing:.08em;
+    color:var(--dim); margin:0 0 14px; font-weight:600;
+  }
+  textarea{
+    width:100%; min-height:230px; resize:vertical; padding:14px;
+    background:var(--panel2); color:var(--text); border:1px solid var(--line);
+    border-radius:10px; font:14px/1.6 ui-monospace,Consolas,monospace;
+  }
+  textarea:focus,select:focus,input:focus{outline:2px solid var(--accent2); outline-offset:1px}
+  .counters{
+    display:flex; flex-wrap:wrap; gap:8px; margin-top:12px;
+  }
+  .pill{
+    background:var(--panel2); border:1px solid var(--line); border-radius:999px;
+    padding:5px 12px; font-size:13px; color:var(--dim);
+  }
+  .pill b{color:var(--text); font-weight:600}
+  .row{display:flex; flex-wrap:wrap; gap:16px; align-items:flex-end}
+  .field{flex:1 1 240px; min-width:200px}
+  label{display:block; font-size:12px; color:var(--dim); margin-bottom:6px;
+        text-transform:uppercase; letter-spacing:.06em}
+  select,input[type=file]{
+    width:100%; padding:10px 12px; background:var(--panel2); color:var(--text);
+    border:1px solid var(--line); border-radius:9px; font-size:14px;
+  }
+  input[type=range]{width:100%; accent-color:var(--accent)}
+  .slider-head{display:flex; justify-content:space-between; align-items:baseline}
+  .slider-head b{font-variant-numeric:tabular-nums; font-size:14px}
+  button{
+    background:var(--panel2); color:var(--text); border:1px solid var(--line);
+    border-radius:9px; padding:10px 16px; font-size:14px; cursor:pointer;
+    font-family:inherit;
+  }
+  button:hover:not(:disabled){border-color:var(--accent2); color:#fff}
+  button:disabled{opacity:.45; cursor:not-allowed}
+  button.primary{background:var(--accent2); border-color:var(--accent2); color:#08121f; font-weight:600}
+  button.primary:hover:not(:disabled){background:var(--accent); color:#08121f}
+  button.danger:hover:not(:disabled){border-color:var(--bad); color:var(--bad)}
+  .btnrow{display:flex; flex-wrap:wrap; gap:10px; align-items:center}
+  .presets{display:flex; flex-wrap:wrap; gap:8px}
+  .presets button{font-size:13px; padding:7px 13px}
+  .check{display:flex; align-items:center; gap:9px; font-size:14px; color:var(--text);
+         cursor:pointer; user-select:none}
+  .check input{width:17px; height:17px; accent-color:var(--accent)}
+  .bar{height:8px; background:var(--panel2); border-radius:99px; overflow:hidden;
+       border:1px solid var(--line)}
+  .bar > i{display:block; height:100%; width:0%; background:var(--accent);
+           transition:width .25s ease}
+  .muted{color:var(--dim); font-size:13px}
+  .note{
+    border-radius:10px; padding:12px 14px; font-size:14px; margin-top:12px;
+    border:1px solid var(--line); background:var(--panel2);
+  }
+  .note.bad{border-color:#5a2f2e; background:#251b1b; color:#ffd9d7}
+  .note.warn{border-color:#5a4a26; background:#241f16; color:#ffe9c4}
+  .note.ok{border-color:#2a5344; background:#16241f; color:#cdf3e3}
+  code{background:#0a0c10; border:1px solid var(--line); border-radius:6px;
+       padding:2px 7px; font-family:ui-monospace,Consolas,monospace; font-size:13px}
+  audio{width:100%; margin-top:8px; filter:invert(.92) hue-rotate(180deg)}
+  .item{border:1px solid var(--line); border-radius:10px; padding:13px;
+        margin-top:10px; background:var(--panel2)}
+  .item .head{display:flex; justify-content:space-between; gap:12px;
+              flex-wrap:wrap; align-items:baseline}
+  .item .name{font-weight:600; font-size:14px; word-break:break-all}
+  .hide{display:none}
+  a.dl{color:var(--accent); text-decoration:none; font-size:13px;
+       border:1px solid var(--line); border-radius:8px; padding:7px 12px}
+  a.dl:hover{border-color:var(--accent2)}
+  .spin{display:inline-block; width:13px; height:13px; border-radius:50%;
+        border:2px solid var(--line); border-top-color:var(--accent);
+        animation:sp .8s linear infinite; vertical-align:-2px; margin-right:7px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+
+  /* ---- voice picker ---- */
+  .picker{
+    margin-top:10px; max-height:330px; overflow-y:auto;
+    border:1px solid var(--line); border-radius:10px; background:var(--panel2);
+  }
+  .picker::-webkit-scrollbar{width:10px}
+  .picker::-webkit-scrollbar-thumb{background:var(--line); border-radius:6px}
+  .ghead{
+    position:sticky; top:0; z-index:1; background:#11151b;
+    border-bottom:1px solid var(--line); padding:9px 13px;
+  }
+  .ghead .gname{font-size:12px; text-transform:uppercase; letter-spacing:.07em;
+                color:var(--accent); font-weight:600}
+  .ghead .gblurb{font-size:12px; color:var(--dim); margin-top:2px}
+  .ghead .gdef{font-size:11px; color:var(--dim); font-variant-numeric:tabular-nums}
+  .vrow{
+    display:flex; gap:11px; align-items:center; padding:9px 13px;
+    border-bottom:1px solid #20252e; cursor:pointer;
+  }
+  .vrow:last-child{border-bottom:none}
+  .vrow:hover{background:#20262f}
+  .vrow.on{background:#1b2a3f; box-shadow:inset 3px 0 0 var(--accent)}
+  .vplay{
+    flex:0 0 auto; width:30px; height:30px; padding:0; border-radius:50%;
+    display:flex; align-items:center; justify-content:center; font-size:11px;
+    line-height:1; background:#11151b;
+  }
+  .vplay.loading{color:transparent; position:relative}
+  .vplay.loading::after{
+    content:""; position:absolute; width:13px; height:13px; border-radius:50%;
+    border:2px solid var(--line); border-top-color:var(--accent);
+    animation:sp .8s linear infinite;
+  }
+  .vplay.playing{border-color:var(--accent); color:var(--accent)}
+  .vmeta{min-width:0}
+  .vname{font-size:14px; font-weight:600}
+  .vloc{font-size:11px; color:var(--dim); font-weight:400; margin-left:7px}
+  .vdesc{font-size:12.5px; color:var(--dim); margin-top:1px}
+  .noresult{padding:16px 13px; color:var(--dim); font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>Voiceover Studio</h1>
+    <span class="sub">edge-tts + ffmpeg, running on your machine</span>
+  </header>
+
+  <div id="health"></div>
+
+  <!-- ---------------------------------------------------------- script -->
+  <div class="card">
+    <h2>Script</h2>
+    <textarea id="text" placeholder="Paste your script here.
+
+Blank lines separate paragraphs and add a short pause.
+A line like ### or [Chapter Two] becomes a longer section pause."></textarea>
+    <div class="row" style="margin-top:12px">
+      <div class="field">
+        <label for="txtfile">…or load a .txt file</label>
+        <input type="file" id="txtfile" accept=".txt,text/plain">
+      </div>
+    </div>
+    <div class="counters" id="counters">
+      <span class="pill"><b>0</b> words</span>
+      <span class="pill"><b>0</b> characters</span>
+      <span class="pill"><b>0</b> chunks</span>
+      <span class="pill">about <b>0s</b></span>
+    </div>
+  </div>
+
+  <!-- ---------------------------------------------------------- voice -->
+  <div class="card">
+    <h2>Voice</h2>
+    <div class="presets" style="margin-bottom:16px">
+      <button data-preset="en-US-BrianNeural,-15,-3">Sleep / lore</button>
+      <button data-preset="en-US-AndrewNeural,-5,-2">Calm narration</button>
+      <button data-preset="en-US-GuyNeural,15,4">Energetic</button>
+    </div>
+    <div class="row">
+      <div class="field" style="flex:1 1 100%">
+        <div class="slider-head">
+          <label for="voicesearch">Voice</label>
+          <b id="voicechosen" class="muted" style="font-weight:600">—</b>
+        </div>
+        <input type="search" id="voicesearch" placeholder="Search by name, accent or character…">
+        <div class="picker" id="voicelist">loading voices…</div>
+        <input type="hidden" id="voice" value="en-US-BrianNeural">
+      </div>
+      <div class="field">
+        <div class="slider-head"><label for="rate">Rate</label><b id="rateval">+0%</b></div>
+        <input type="range" id="rate" min="-30" max="30" step="1" value="0">
+      </div>
+      <div class="field">
+        <div class="slider-head"><label for="pitch">Pitch</label><b id="pitchval">+0Hz</b></div>
+        <input type="range" id="pitch" min="-8" max="8" step="1" value="0">
+      </div>
+    </div>
+  </div>
+
+  <!-- ---------------------------------------------------------- finish -->
+  <div class="card">
+    <h2>Finishing</h2>
+    <div class="row" style="gap:22px">
+      <label class="check"><input type="checkbox" id="polish"> Polish audio</label>
+      <label class="check"><input type="checkbox" id="srt"> Generate .srt captions</label>
+    </div>
+    <div class="row" style="margin-top:18px">
+      <div class="field" style="flex:2 1 320px">
+        <label for="ambfile">Ambient bed (optional — fireplace, rain…)</label>
+        <input type="file" id="ambfile" accept="audio/*">
+      </div>
+      <div class="field">
+        <div class="slider-head"><label for="ambvol">Bed volume</label><b id="ambvolval">0.12</b></div>
+        <input type="range" id="ambvol" min="0.05" max="0.25" step="0.01" value="0.12">
+      </div>
+    </div>
+    <div id="ambstatus" class="muted" style="margin-top:8px"></div>
+  </div>
+
+  <!-- ---------------------------------------------------------- render -->
+  <div class="card">
+    <h2>Render</h2>
+    <div class="btnrow">
+      <button id="preview">Preview (first 3 chunks)</button>
+      <button id="render" class="primary">Full render</button>
+      <span style="flex:1"></span>
+      <button id="clearcache" class="danger">Clear cache</button>
+      <span class="muted" id="cachesize"></span>
+    </div>
+
+    <div id="progress" class="hide" style="margin-top:18px">
+      <div class="bar"><i id="barfill"></i></div>
+      <div class="muted" style="margin-top:9px" id="progtext"></div>
+    </div>
+
+    <div id="message"></div>
+    <div id="results"></div>
+  </div>
+
+  <!-- ---------------------------------------------------------- library -->
+  <div class="card">
+    <h2>Library</h2>
+    <div id="library" class="muted">loading…</div>
+  </div>
+
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const api = (p, o) => fetch(p, o).then(async r => {
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(body.detail || ('Something went wrong (' + r.status + ')'));
+  return body;
+});
+
+/* ------------------------------------------------------------- helpers */
+function fmtDur(sec){
+  sec = Math.max(0, Math.round(sec));
+  const h = Math.floor(sec/3600), m = Math.floor(sec%3600/60), s = sec%60;
+  if (h) return h + 'h ' + String(m).padStart(2,'0') + 'm';
+  if (m) return m + 'm ' + String(s).padStart(2,'0') + 's';
+  return s + 's';
+}
+function fmtSize(b){
+  const u = ['B','KB','MB','GB']; let i = 0;
+  while (b >= 1024 && i < 3){ b /= 1024; i++; }
+  return (i ? b.toFixed(1) : Math.round(b)) + ' ' + u[i];
+}
+function note(html, kind){
+  $('#message').innerHTML = html ? '<div class="note ' + (kind||'') + '">' + html + '</div>' : '';
+}
+
+/* ------------------------------------------------------------- health */
+async function checkHealth(){
+  try {
+    const h = await api('/api/health');
+    let out = '';
+    if (!h.ffmpeg || !h.ffprobe){
+      out += '<div class="note bad"><b>ffmpeg is missing.</b> The app can make speech ' +
+             'but cannot join it into an mp3. Open PowerShell and run:<br><br>' +
+             '<code>' + h.hint + '</code><br><br>' +
+             'Then close this window, and start the app again.</div>';
+    }
+    if (!h.edge_tts){
+      out += '<div class="note bad"><b>edge-tts is missing.</b> Close this window and ' +
+             'run start.bat again — it installs what it needs.</div>';
+    }
+    $('#health').innerHTML = out;
+    return h.ffmpeg && h.ffprobe && h.edge_tts;
+  } catch(e){
+    $('#health').innerHTML = '<div class="note bad">Cannot reach the local server. ' +
+      'Close this tab and run start.bat again.</div>';
+    return false;
+  }
+}
+
+/* ------------------------------------------------------------- voices */
+let VOICE_GROUPS = [];        // [{name, blurb, rate, pitch, voices:[...]}]
+const GROUP_OF = {};          // voice short name -> its group
+const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g,
+  c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+async function loadVoiceGroups(){
+  const box = $('#voicelist');
+  try {
+    const data = await api('/api/voice-groups');
+    VOICE_GROUPS = data.groups || [];
+    for (const g of VOICE_GROUPS)
+      for (const v of g.voices) GROUP_OF[v.name] = g;
+
+    box.innerHTML = VOICE_GROUPS.map(g =>
+      '<div class="gsec" data-group="' + esc(g.name) + '">' +
+        '<div class="ghead">' +
+          '<div class="gname">' + esc(g.name) + '</div>' +
+          '<div class="gblurb">' + esc(g.blurb) +
+            ' <span class="gdef">· defaults ' +
+            (g.rate >= 0 ? '+' : '') + g.rate + '% / ' +
+            (g.pitch >= 0 ? '+' : '') + g.pitch + 'Hz</span></div>' +
+        '</div>' +
+        g.voices.map(v =>
+          '<div class="vrow" data-voice="' + esc(v.name) + '" ' +
+               'data-search="' + esc((v.label + ' ' + v.desc + ' ' + v.locale +
+                                      ' ' + v.name + ' ' + g.name).toLowerCase()) + '">' +
+            '<button class="vplay" title="Hear this voice">&#9654;</button>' +
+            '<div class="vmeta">' +
+              '<div class="vname">' + esc(v.label) +
+                '<span class="vloc">' + esc(v.locale) + '</span></div>' +
+              '<div class="vdesc">' + esc(v.desc) + '</div>' +
+            '</div>' +
+          '</div>').join('') +
+      '</div>').join('') + '<div class="noresult hide">Nothing matches that.</div>';
+
+    box.querySelectorAll('.vrow').forEach(row => {
+      row.addEventListener('click', e => {
+        if (e.target.closest('.vplay')) return;
+        setVoice(row.dataset.voice, true);
+      });
+      row.querySelector('.vplay').addEventListener('click', ev => {
+        ev.stopPropagation();
+        playSample(ev.currentTarget, row.dataset.voice);
+      });
+    });
+
+    // apply the group defaults on load too, so the sliders always match
+    // whichever voice is actually selected
+    setVoice(data.default || VOICE_GROUPS[0]?.voices[0]?.name, true);
+  } catch(e){
+    box.innerHTML = '<div class="noresult">Could not load the voice list. ' +
+      'The app will still render with ' + esc($('#voice').value) + '.</div>';
+  }
+}
+
+function setVoice(name, applyGroupDefaults){
+  if (!name) return;
+  $('#voice').value = name;
+  const g = GROUP_OF[name];
+  const row = $('#voicelist').querySelector('.vrow[data-voice="' + CSS.escape(name) + '"]');
+  $('#voicelist').querySelectorAll('.vrow.on').forEach(r => r.classList.remove('on'));
+  if (row) row.classList.add('on');
+
+  const label = row ? row.querySelector('.vname').childNodes[0].textContent.trim() : name;
+  $('#voicechosen').textContent = label + (g ? ' · ' + g.name : '');
+
+  if (applyGroupDefaults && g){
+    $('#rate').value = g.rate;   $('#rate').dispatchEvent(new Event('input'));
+    $('#pitch').value = g.pitch; $('#pitch').dispatchEvent(new Event('input'));
+  }
+  if (row) row.scrollIntoView({ block: 'nearest' });
+}
+
+/* live search over the picker */
+$('#voicesearch').addEventListener('input', () => {
+  const q = $('#voicesearch').value.trim().toLowerCase();
+  const box = $('#voicelist');
+  let shown = 0;
+  box.querySelectorAll('.gsec').forEach(sec => {
+    let any = 0;
+    sec.querySelectorAll('.vrow').forEach(r => {
+      const hit = !q || r.dataset.search.includes(q);
+      r.classList.toggle('hide', !hit);
+      if (hit) any++;
+    });
+    sec.classList.toggle('hide', !any);
+    shown += any;
+  });
+  box.querySelector('.noresult').classList.toggle('hide', shown > 0);
+});
+
+/* ---- per-voice sample playback ---------------------------------------- */
+const sampleAudio = new Audio();
+let sampleUrl = null, sampleBtn = null;
+
+sampleAudio.addEventListener('ended', () => {
+  if (sampleBtn) sampleBtn.classList.remove('playing');
+  sampleBtn = null;
+});
+
+async function playSample(btn, voice){
+  // second click on the one that's playing = stop
+  if (sampleBtn === btn && !sampleAudio.paused){
+    sampleAudio.pause();
+    btn.classList.remove('playing');
+    sampleBtn = null;
+    return;
+  }
+  sampleAudio.pause();
+  if (sampleBtn) sampleBtn.classList.remove('playing');
+
+  const rate = +$('#rate').value, pitch = +$('#pitch').value;
+  btn.classList.add('loading');
+  try {
+    const r = await fetch('/api/sample?voice=' + encodeURIComponent(voice) +
+                          '&rate=' + rate + '&pitch=' + pitch);
+    if (!r.ok){
+      const b = await r.json().catch(() => ({}));
+      throw new Error(b.detail || 'Could not make a sample for that voice.');
+    }
+    const blob = await r.blob();
+    if (sampleUrl) URL.revokeObjectURL(sampleUrl);
+    sampleUrl = URL.createObjectURL(blob);
+    sampleAudio.src = sampleUrl;
+    await sampleAudio.play();
+    sampleBtn = btn;
+    btn.classList.add('playing');
+  } catch(e){
+    note(e.message, 'bad');
+  } finally {
+    btn.classList.remove('loading');
+  }
+}
+
+/* ------------------------------------------------------------- counters */
+let analyzeTimer = null;
+function scheduleAnalyze(){
+  clearTimeout(analyzeTimer);
+  analyzeTimer = setTimeout(analyze, 300);
+}
+async function analyze(){
+  const text = $('#text').value;
+  if (!text.trim()){
+    $('#counters').innerHTML =
+      '<span class="pill"><b>0</b> words</span><span class="pill"><b>0</b> characters</span>' +
+      '<span class="pill"><b>0</b> chunks</span><span class="pill">about <b>0s</b></span>';
+    return;
+  }
+  try {
+    const r = await api('/api/analyze', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ text, rate: +$('#rate').value })
+    });
+    $('#counters').innerHTML =
+      '<span class="pill"><b>' + r.words.toLocaleString() + '</b> words</span>' +
+      '<span class="pill"><b>' + r.chars.toLocaleString() + '</b> characters</span>' +
+      '<span class="pill"><b>' + r.chunks + '</b> chunks</span>' +
+      '<span class="pill">about <b>' + fmtDur(r.seconds) + '</b></span>';
+  } catch(e){ /* counters are cosmetic; never block on them */ }
+}
+
+/* ------------------------------------------------------------- inputs */
+$('#text').addEventListener('input', scheduleAnalyze);
+$('#rate').addEventListener('input', () => {
+  $('#rateval').textContent = (+$('#rate').value >= 0 ? '+' : '') + $('#rate').value + '%';
+  scheduleAnalyze();
+});
+$('#pitch').addEventListener('input', () => {
+  $('#pitchval').textContent = (+$('#pitch').value >= 0 ? '+' : '') + $('#pitch').value + 'Hz';
+});
+$('#ambvol').addEventListener('input', () => {
+  $('#ambvolval').textContent = (+$('#ambvol').value).toFixed(2);
+});
+
+$('#txtfile').addEventListener('change', e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const rd = new FileReader();
+  rd.onload = () => { $('#text').value = rd.result; analyze(); };
+  rd.onerror = () => note('Could not read that file.', 'bad');
+  rd.readAsText(f);
+});
+
+document.querySelectorAll('[data-preset]').forEach(b => {
+  b.addEventListener('click', () => {
+    const [voice, rate, pitch] = b.dataset.preset.split(',');
+    // presets carry their own rate/pitch, so don't let the group defaults win
+    setVoice(voice, false);
+    $('#rate').value = rate;  $('#rate').dispatchEvent(new Event('input'));
+    $('#pitch').value = pitch; $('#pitch').dispatchEvent(new Event('input'));
+  });
+});
+
+/* ------------------------------------------------------------- ambient */
+let ambientToken = null;
+$('#ambfile').addEventListener('change', async e => {
+  const f = e.target.files[0];
+  ambientToken = null;
+  if (!f) { $('#ambstatus').textContent = ''; return; }
+  $('#ambstatus').textContent = 'uploading…';
+  try {
+    const fd = new FormData(); fd.append('file', f);
+    const r = await api('/api/upload-ambient', { method:'POST', body: fd });
+    ambientToken = r.token;
+    $('#ambstatus').textContent = 'ready: ' + r.original + ' (' + fmtSize(r.size) + ')';
+  } catch(err){
+    $('#ambstatus').textContent = '';
+    note('Ambient file: ' + err.message, 'bad');
+  }
+});
+
+/* ------------------------------------------------------------- render */
+let polling = null;
+function busy(on){
+  $('#render').disabled = on;
+  $('#preview').disabled = on;
+  $('#clearcache').disabled = on;
+}
+
+async function start(preview){
+  if (!$('#text').value.trim()){ note('Paste a script first.', 'warn'); return; }
+  const ok = await checkHealth();
+  if (!ok){ note('Fix the problem above, then try again.', 'warn'); return; }
+
+  note('');
+  $('#results').innerHTML = '';
+  busy(true);
+  $('#progress').classList.remove('hide');
+  $('#barfill').style.width = '0%';
+  $('#progtext').innerHTML = '<span class="spin"></span>starting…';
+
+  let job;
+  try {
+    job = (await api('/api/render', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        text: $('#text').value,
+        voice: $('#voice').value,
+        rate: +$('#rate').value,
+        pitch: +$('#pitch').value,
+        polish: $('#polish').checked,
+        srt: $('#srt').checked,
+        preview: !!preview,
+        ambient: ambientToken,
+        ambient_volume: +$('#ambvol').value
+      })
+    })).job;
+  } catch(e){
+    busy(false); $('#progress').classList.add('hide');
+    note(e.message, 'bad');
+    return;
+  }
+
+  clearInterval(polling);
+  polling = setInterval(() => poll(job), 600);
+  poll(job);
+}
+
+async function poll(job){
+  let s;
+  try { s = await api('/api/job/' + job); }
+  catch(e){ return; }
+
+  const pct = s.total ? Math.round(s.done / s.total * 100) : 0;
+  $('#barfill').style.width = (s.status === 'done' ? 100 : pct) + '%';
+
+  if (s.status === 'running' || s.status === 'queued'){
+    const bits = [s.stage];
+    if (s.total) bits.push('chunk ' + s.done + ' / ' + s.total);
+    bits.push(fmtDur(s.elapsed) + ' elapsed');
+    if (s.skipped) bits.push(s.skipped + ' reused from cache');
+    $('#progtext').innerHTML = '<span class="spin"></span>' + bits.join('  ·  ');
+    return;
+  }
+
+  clearInterval(polling);
+  busy(false);
+
+  if (s.status === 'error'){
+    $('#progress').classList.add('hide');
+    note(s.error, 'bad');
+    return;
+  }
+
+  $('#progtext').textContent =
+    'Done in ' + fmtDur(s.elapsed) + '  ·  ' + s.total + ' chunks' +
+    (s.skipped ? '  ·  ' + s.skipped + ' reused from cache' : '');
+  note('Finished — ' + fmtDur(s.result.duration) + ' of audio.' +
+       (s.result.preview ? ' (preview of the first chunks only)' : ''), 'ok');
+  showResults(s.result);
+  loadLibrary();
+  loadCacheSize();
+}
+
+function player(a){
+  const url = '/api/file/' + encodeURIComponent(a.file);
+  if (a.kind === 'mp3'){
+    return '<div class="item"><div class="head"><span class="name">' + a.label +
+      '</span><a class="dl" href="' + url + '?download=1" download>Download mp3</a></div>' +
+      '<audio controls preload="none" src="' + url + '?t=' + Date.now() + '"></audio></div>';
+  }
+  return '<div class="item"><div class="head"><span class="name">' + a.label +
+    '</span><a class="dl" href="' + url + '?download=1" download>Download .srt</a></div></div>';
+}
+
+function showResults(meta){
+  $('#results').innerHTML = meta.artifacts.map(player).join('');
+}
+
+/* ------------------------------------------------------------- library */
+async function loadLibrary(){
+  try {
+    const items = await api('/api/library');
+    if (!items.length){ $('#library').innerHTML = '<span class="muted">Nothing rendered yet.</span>'; return; }
+    $('#library').innerHTML = items.map(m => {
+      const when = new Date(m.created).toLocaleString();
+      const tags = [
+        m.voice,
+        (m.rate >= 0 ? '+' : '') + m.rate + '%',
+        (m.pitch >= 0 ? '+' : '') + m.pitch + 'Hz',
+        fmtDur(m.duration),
+        fmtSize(m.size)
+      ];
+      if (m.polish) tags.push('polished');
+      if (m.ambient) tags.push('ambient bed');
+      if (m.preview) tags.push('preview');
+      return '<div class="item"><div class="head"><span class="name">' + m.stub +
+        '</span><span class="muted">' + when + '</span></div>' +
+        '<div class="muted" style="margin:6px 0 4px">' + tags.join('  ·  ') + '</div>' +
+        '<audio controls preload="none" src="/api/file/' +
+          encodeURIComponent(m.artifacts[0].file) + '"></audio>' +
+        '<div class="btnrow" style="margin-top:10px">' +
+          m.artifacts.map(a => '<a class="dl" href="/api/file/' +
+            encodeURIComponent(a.file) + '?download=1" download>' + a.label +
+            ' (' + (a.kind === 'srt' ? '.srt' : '.mp3') + ')</a>').join('') +
+          '<button class="danger" data-del="' + m.stub + '">Delete</button>' +
+        '</div></div>';
+    }).join('');
+    document.querySelectorAll('[data-del]').forEach(b => {
+      b.addEventListener('click', async () => {
+        b.disabled = true;
+        try { await api('/api/library/' + encodeURIComponent(b.dataset.del), { method:'DELETE' }); }
+        catch(e){ note(e.message, 'bad'); }
+        loadLibrary();
+      });
+    });
+  } catch(e){
+    $('#library').innerHTML = '<span class="muted">Could not read the library.</span>';
+  }
+}
+
+/* ------------------------------------------------------------- cache */
+async function loadCacheSize(){
+  try { $('#cachesize').textContent = 'cache: ' + (await api('/api/cache')).human; }
+  catch(e){ $('#cachesize').textContent = ''; }
+}
+$('#clearcache').addEventListener('click', async () => {
+  try {
+    const r = await api('/api/cache/clear', { method:'POST' });
+    note('Cache cleared — freed ' + r.human + '.', 'ok');
+  } catch(e){ note(e.message, 'bad'); }
+  loadCacheSize();
+});
+
+$('#preview').addEventListener('click', () => start(true));
+$('#render').addEventListener('click', () => start(false));
+
+/* ------------------------------------------------------------- boot */
+checkHealth();
+loadVoiceGroups();
+loadLibrary();
+loadCacheSize();
+</script>
+</body>
+</html>
