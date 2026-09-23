@@ -69,14 +69,25 @@ if errorlevel 1 (
   )
 )
 
-echo   Starting... your browser opens by itself.
-echo   The exact address appears just below (usually http://127.0.0.1:8787).
-echo   Leave this window open. Close it to stop the app.
+echo   Starting. This takes a few seconds.
+echo   Your browser opens by itself once the server is actually ready,
+echo   and the exact address is printed just below.
 echo.
 
 set VOICEOVER_OPEN=1
 "%VPY%" app.py
+set "RC=%ERRORLEVEL%"
 
 echo.
-echo   The app has stopped.
+if not "%RC%"=="0" (
+  echo   ---------------------------------------------------------------
+  echo   The app stopped because of an error. Exit code: %RC%
+  echo   Whatever is printed above this line explains why.
+  echo   ---------------------------------------------------------------
+) else (
+  echo   The app has stopped.
+)
+echo.
+echo   This window is staying open so you can read the message above.
 pause
+exit /b %RC%

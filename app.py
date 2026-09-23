@@ -20,10 +20,10 @@ import re
 import shutil
 import socket
 import subprocess
+import threading
 import time
 import uuid
 import webbrowser
-from contextlib import asynccontextmanager
 from datetime import datetime
 from pathlib import Path
 
@@ -617,26 +617,53 @@ def set_port(port, moved=False):
 # ---------------------------------------------------------------- api
 
 
-@asynccontextmanager
-async def lifespan(_app):
-    # The launcher sets this; opening here means the tab never beats the server,
-    # and it always opens the port we actually got rather than a guess.
+def wait_until_serving(port, timeout=40.0):
+    """Block until the port genuinely accepts a connection."""
+    deadline = time.time() + timeout
+    while time.time() < deadline:
+        s = socket.socket()
+        s.settimeout(0.25)
+        try:
+            s.connect(("127.0.0.1", port))
+            return True
+        except OSError:
+            time.sleep(0.05)
+        finally:
+            s.close()
+    return False
+
+
+def announce_when_ready():
+    """Print the address and open the browser, but only once we really answer.
+
+    uvicorn runs its startup hooks *before* it binds the listening socket.
+    Announcing from inside a startup hook therefore raced the bind: with a
+    browser already open the tab could load ~150ms too early and show
+    ERR_CONNECTION_REFUSED while the server was in fact starting fine.
+    Waiting for a real connection removes the race entirely.
+    """
+    if not wait_until_serving(PORT):
+        print("\n  The server did not come up within 40 seconds.")
+        print("  Close this window and run start.bat again.\n", flush=True)
+        return
+
+    print("\n  Voiceover app running at  " + URL)
+    if PORT_MOVED:
+        print("  (port %d was busy, so it moved to %d)" % (DEFAULT_PORT, PORT))
+    print("  Leave this window open. Close it to stop the app.\n", flush=True)
+    if not find_tool("ffmpeg"):
+        hint = FFMPEG_HINT_WIN if os.name == "nt" else FFMPEG_HINT_MAC
+        print("  NOTE: ffmpeg was not found. Install it with:  " + hint + "\n",
+              flush=True)
     if os.environ.get("VOICEOVER_OPEN") == "1":
         try:
             webbrowser.open(URL)
         except Exception:  # noqa: BLE001
-            pass
-    print("\n  Voiceover app running at  " + URL)
-    if PORT_MOVED:
-        print("  (port %d was busy, so it moved to %d)" % (DEFAULT_PORT, PORT))
-    print("  Leave this window open. Close it to stop the app.\n")
-    if not find_tool("ffmpeg"):
-        hint = FFMPEG_HINT_WIN if os.name == "nt" else FFMPEG_HINT_MAC
-        print("  NOTE: ffmpeg was not found. Install it with:  " + hint + "\n")
-    yield
+            print("  Could not open a browser. Go to " + URL + " yourself.\n",
+                  flush=True)
 
 
-app = FastAPI(title="Voiceover Studio", lifespan=lifespan)
+app = FastAPI(title="Voiceover Studio")
 
 _voice_cache = []
 
@@ -922,6 +949,9 @@ if __name__ == "__main__":
         raise SystemExit(1)
 
     set_port(chosen, moved=not forced and chosen != DEFAULT_PORT)
+
+    # Announce and open the browser from the side, once the socket is live.
+    threading.Thread(target=announce_when_ready, daemon=True).start()
 
     try:
         uvicorn.run(app, host="127.0.0.1", port=PORT, log_level="warning")
